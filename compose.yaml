@@ -1,0 +1,27 @@
+services:
+  chain:
+    build:
+      context: .
+      target: chain
+    volumes:
+      - runtime:/runtime
+    healthcheck:
+      test: ["CMD", "node", "scripts/check-chain.mjs"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      chain:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LOYALTY_WEB_PORT:-3000}:80"
+    volumes:
+      - runtime:/runtime:ro
+
+volumes:
+  runtime:

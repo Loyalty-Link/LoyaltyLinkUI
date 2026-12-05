@@ -1,0 +1,21 @@
+{
+  "name": "loyaltylink",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "workspaces": ["frontend"],
+  "scripts": {
+    "build:contract": "hardhat build",
+    "build:web": "npm run build --workspace frontend",
+    "test": "npm run build:contract && node --test test/*.test.js",
+    "dev:chain": "npm run build:contract && node scripts/start-chain.mjs",
+    "dev:web": "npm run dev --workspace frontend"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-viem": "3.1.0",
+    "hardhat": "3.24.0",
+    "solc": "0.8.30",
+    "viem": "2.47.6"
+  }
+}
