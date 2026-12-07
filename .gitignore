@@ -1,8 +1,6 @@
 node_modules/
-artifacts/
-cache/
 dist/
 coverage/
-frontend/public/config/loyalty.json
+public/config/loyalty.json
 *.log
 .env

@@ -1,10 +1,18 @@
-# LoyaltyLink
+# LoyaltyLink UI
 
 LoyaltyLink is a course prototype for exchanging loyalty points across a café, a gym and a cinema. A shared Solidity contract tracks balances, purchases and the simulated amounts owed between partners. The web app provides customer and partner views with preconfigured demo accounts.
 
 ## Run on one computer
 
-Start Docker Desktop (or a Docker Engine with Compose), open a terminal in this repository and run:
+Clone the UI and chain repositories into sibling directories:
+
+```text
+Project/
+├── LoyaltyLink/         # this UI repository
+└── loyaltylink-chain/   # Solidity, Hardhat and contract tests
+```
+
+Start Docker Desktop (or a Docker Engine with Compose), open a terminal in the UI repository and run:
 
 ```sh
 docker compose up --build --wait
@@ -24,6 +32,13 @@ Run `docker compose down` when done. Stopping and restarting the chain recreates
 
 ## Local development
 
-Use Node.js 24 and npm. From the repository root, run `npm ci`, then use two terminals for `npm run dev:chain` and `npm run dev:web`. Open the URL printed by Vite. Run `npm test` to compile the contract and verify the business rules.
+Use Node.js 24 and npm. Run `npm ci` in each repository. In a PowerShell terminal in `loyaltylink-chain`, start Hardhat and set the output path for the UI configuration:
 
-The [prototype specification](docs/spec.md) defines the exchange, redemption and settlement rules, the contract interface and the configuration consumed by the web app. Purchases, payments and reconciliation use demo data. The local Hardhat node is intended for development. It uses publicly known test accounts, and the browser has access to those accounts via the local RPC endpoint. Keep this configuration local.
+```powershell
+$env:LOYALTY_CONFIG_FILE = '../LoyaltyLink/public/config/loyalty.json'
+npm run dev:chain
+```
+
+In the UI repository, run `npm run dev` and open the URL printed by Vite. Run `npm test` in the chain repository to verify the contract. Its `docs/spec.md` defines the contract interface, business rules and runtime configuration.
+
+The demo simulates purchases, payments and reconciliation. The local Hardhat node exposes unlocked test accounts via the UI's local RPC endpoint.

@@ -1,21 +1,20 @@
 {
-  "name": "loyaltylink",
+  "name": "loyaltylink-ui",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24 <25" },
-  "workspaces": ["frontend"],
   "scripts": {
-    "build:contract": "hardhat build",
-    "build:web": "npm run build --workspace frontend",
-    "test": "npm run build:contract && node --test test/*.test.js",
-    "dev:chain": "npm run build:contract && node scripts/start-chain.mjs",
-    "dev:web": "npm run dev --workspace frontend"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "viem": "2.47.6"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-viem": "3.1.0",
-    "hardhat": "3.24.0",
-    "solc": "0.8.30",
-    "viem": "2.47.6"
+    "vite": "7.3.1"
   }
 }

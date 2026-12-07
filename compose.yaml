@@ -1,8 +1,7 @@
 services:
   chain:
     build:
-      context: .
-      target: chain
+      context: ../loyaltylink-chain
     volumes:
       - runtime:/runtime
     healthcheck:
@@ -14,7 +13,6 @@ services:
   web:
     build:
       context: .
-      target: web
     depends_on:
       chain:
         condition: service_healthy

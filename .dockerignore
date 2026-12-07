@@ -1,9 +1,7 @@
 .git
-**/node_modules
-**/dist
-artifacts
-cache
+node_modules
+dist
 coverage
-frontend/public/config/loyalty.json
-**/*.log
+public/config/loyalty.json
+*.log
 .env
