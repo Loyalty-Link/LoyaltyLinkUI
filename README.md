@@ -8,11 +8,11 @@ Clone the UI and chain repositories into sibling directories:
 
 ```text
 Project/
-├── LoyaltyLink/         # this UI repository
-└── loyaltylink-chain/   # Solidity, Hardhat and contract tests
+├── LoyaltyLinkUI/      # this UI repository
+└── LoyaltyLinkChain/   # Solidity, Hardhat and contract tests
 ```
 
-Start Docker Desktop (or a Docker Engine with Compose), open a terminal in the UI repository and run:
+Start Docker Desktop (or Docker Engine with Compose). Node.js and npm run inside Docker during the build. Open a terminal in `LoyaltyLinkUI` and run:
 
 ```sh
 docker compose up --build --wait
@@ -32,10 +32,10 @@ Run `docker compose down` when done. Stopping and restarting the chain recreates
 
 ## Local development
 
-Use Node.js 24 and npm. Run `npm ci` in each repository. In a PowerShell terminal in `loyaltylink-chain`, start Hardhat and set the output path for the UI configuration:
+Use Node.js 24 and npm. Run `npm ci` in each repository. In a PowerShell terminal in `LoyaltyLinkChain`, start Hardhat and set the output path for the UI configuration:
 
 ```powershell
-$env:LOYALTY_CONFIG_FILE = '../LoyaltyLink/public/config/loyalty.json'
+$env:LOYALTY_CONFIG_FILE = '../LoyaltyLinkUI/public/config/loyalty.json'
 npm run dev:chain
 ```
 

@@ -1,7 +1,7 @@
 services:
   chain:
     build:
-      context: ../loyaltylink-chain
+      context: ../LoyaltyLinkChain
     volumes:
       - runtime:/runtime
     healthcheck:
