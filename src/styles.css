@@ -111,6 +111,31 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 .launch .brand { margin: 0 0 18px; }
 .launch h1 { font-size: 1.9rem; }
 .launch .section-note { overflow-wrap: anywhere; }
+.auth-launch { max-width: 460px; margin: max(32px, 8vh) auto; }
+.auth-launch .panel { padding: 25px; }
+.auth-form { display: grid; gap: 14px; }
+.auth-form .notice { margin: 0; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 7px 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.local-account-note { text-align: center; margin-top: 16px; }
+.account-button { background: transparent; color: #e5efdf; border: 1px solid #476253; border-radius: 8px; padding: 8px 12px; font-size: .78rem; }
+.account-button:hover { background: #263a30; }
+.identity-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
+.identity-panel > div { min-width: 0; }
+.identity-panel code { display: block; margin-top: 8px; font-size: .83rem; overflow-wrap: anywhere; }
+.identity-panel button { flex: none; }
+.customer-field { grid-column: 1 / -1; }
+.customer-address { overflow-wrap: anywhere; }
+.secondary { color: var(--forest); background: #f5f8f1; border: 1px solid #cddcc9; border-radius: 8px; min-height: 40px; padding: 8px 14px; font-size: .83rem; font-weight: 690; }
+.secondary:not(:disabled):hover { background: #e5efdf; }
+.secondary:disabled { opacity: .55; }
+.identity-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.customer-qr { flex: 1 0 100%; display: grid; justify-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.customer-qr svg { max-width: 100%; height: auto; display: block; background: white; border: 1px solid var(--line); border-radius: 10px; }
+.qr-trigger { margin-top: 8px; }
+.qr-scanner { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; background: #f5f8f1; border: 1px solid var(--line); border-radius: 10px; }
+.qr-scanner video { width: 100%; max-height: 280px; object-fit: contain; background: #14251e; border-radius: 8px; }
+.qr-scanner video[hidden] { display: none; }
+.qr-error { color: #783126; }
 
 @media (max-width: 720px) {
   .topbar-inner, .workspace { padding-left: 17px; padding-right: 17px; }
@@ -124,6 +149,9 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
   .balance-card .partner-mark { width: 43px; flex-basis: auto; }
   .balance-card .balance-label div span { display: none; }
   .workspace-header { flex-direction: column; }
+  .topbar-inner { flex-wrap: wrap; }
+  .topbar-controls { justify-content: flex-start; }
+  .identity-panel { flex-wrap: wrap; }
 }
 
 @media (max-width: 370px) {

@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { addressEquals, connectLedger, euros, priceInCents, routeKey, wholePoints } from './ledger.js';
 import { LedgerUnavailable, rpcNodes } from './network.js';
+import { isAddress } from 'viem';
+import Auth from './Auth.jsx';
+import { downloadBackup } from './accounts.js';
+import { CustomerQr, CustomerQrScanner } from './CustomerQr.jsx';
+import { customerIdFromQr } from './customerId.js';
 import './styles.css';
 
 const labels = {
@@ -26,6 +31,9 @@ function Balances({ partners }) {
         <div className="balance-label"><PartnerMark partner={partner} /><div><h3>{partner.name}</h3><span>{labels[partner.id].category}</span></div></div>
         <p className="balance-total">{partner.balance.toLocaleString('en-IE')} <span>pts</span></p>
         <p className="balance-value">{euros(partner.balance * partner.redemptionValue)} in rewards</p>
+        {partner.expiresAt > 0n && <p className="balance-value">
+          {partner.expiringPoints.toLocaleString('en-IE')} pts expire {new Date(Number(partner.expiresAt) * 1000).toLocaleDateString('en-IE')}
+        </p>}
       </article>)}
     </div>
   </section>;
@@ -94,6 +102,7 @@ function Purchase({ purchase, partner, customerView, busy, onRedeem, onComplete 
       <div className="balance-label"><PartnerMark partner={partner} /><div><h3>{partner.name}</h3><span>Purchase #{purchase.id.toString()}</span></div></div>
       <span className={`purchase-status${purchase.completed ? ' completed' : ''}`}>{purchase.completed ? 'Completed' : 'Open'}</span>
     </div>
+    {!customerView && <p className="field-note customer-address">Customer: <code>{purchase.customer}</code></p>}
     <div className="purchase-total">
       <div><span>Price</span><strong>{euros(purchase.price)}</strong></div>
       <div><span>{canEdit ? 'Discount preview' : 'Discount'}</span><strong>{euros(previewDiscount)}</strong></div>
@@ -115,8 +124,12 @@ function Purchase({ purchase, partner, customerView, busy, onRedeem, onComplete 
 
 function Purchases({ state, items, partner, onCreate, ...actions }) {
   const [price, setPrice] = useState(partner?.id === 'cafe' ? '10.00' : '6.00');
+  const [customer, setCustomer] = useState('');
+  const [scanOpen, setScanOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const cents = priceInCents(price);
+  const partnerAddresses = state.partners.map((item) => item.address);
+  const validCustomer = Boolean(customerIdFromQr(customer, partnerAddresses)) && isAddress(customer.trim());
   const open = items.filter((purchase) => !purchase.completed);
   const completed = items.filter((purchase) => purchase.completed);
   const displayed = showHistory ? [...open, ...completed] : open;
@@ -127,12 +140,28 @@ function Purchases({ state, items, partner, onCreate, ...actions }) {
     </PanelHeading>
     {partner && <form className="purchase-form" onSubmit={(event) => {
       event.preventDefault();
-      if (cents > 0n && !actions.busy) onCreate(cents);
+      if (validCustomer && cents > 0n && !actions.busy) {
+        setScanOpen(false);
+        onCreate(customer.trim(), cents);
+      }
     }}>
+      <div className="customer-field">
+        <label>Customer ID<input required placeholder="0x…" value={customer} onChange={(event) => setCustomer(event.target.value)} /></label>
+        <button className="secondary qr-trigger" type="button" disabled={actions.busy} aria-expanded={scanOpen} onClick={() => setScanOpen(!scanOpen)}>
+          {scanOpen ? 'Close scanner' : 'Scan QR code'}
+        </button>
+      </div>
+      {scanOpen && !actions.busy && <CustomerQrScanner onClose={() => setScanOpen(false)} onRead={(value) => {
+        const address = customerIdFromQr(value, partnerAddresses);
+        if (!address || !isAddress(address)) return 'This QR code is not a valid LoyaltyLink customer ID.';
+        setCustomer(address);
+        setScanOpen(false);
+        return null;
+      }} />}
       <label>Test purchase price (€)<input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} /></label>
-      <button className="primary" disabled={actions.busy || cents <= 0n} type="submit">Open purchase</button>
+      <button className="primary" disabled={actions.busy || cents <= 0n || !validCustomer} type="submit">Open purchase</button>
     </form>}
-    {displayed.length === 0 && <div className="empty"><p>No open purchases</p><span>{partner ? 'Open a test purchase for the demo customer.' : 'Open a purchase from a partner portal to apply points here.'}</span></div>}
+    {displayed.length === 0 && <div className="empty"><p>No open purchases</p><span>{partner ? 'Open a purchase using a customer ID.' : 'Share your customer ID with a partner to open a purchase.'}</span></div>}
     <div className="purchase-list">{displayed.map((purchase) => <Purchase
       key={purchase.id.toString()} purchase={purchase} customerView={!partner}
       partner={state.partners.find((candidate) => addressEquals(candidate.address, purchase.partner))} {...actions}
@@ -199,23 +228,24 @@ function Obligations({ state, partner }) {
   </section>;
 }
 
-function Dashboard({ ledger, initialState }) {
-  const { config } = ledger;
+function Dashboard({ ledger, initialState, session, onLogout }) {
   const [state, setState] = useState(initialState);
-  const [role, setRole] = useState('customer');
   const [mode, setMode] = useState('auto');
   const [connection, setConnection] = useState({ node: initialState.node, stalled: initialState.stalled });
   const [pending, setPending] = useState(() => ledger.loadPending());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const pendingRef = useRef(pending);
   const block = useRef(initialState.blockNumber);
   const working = useRef(false);
-  const partner = state.partners.find((candidate) => candidate.id === role);
-  const account = partner?.address ?? config.customer;
+  const account = session.account.address;
+  const partner = state.partners.find((candidate) => addressEquals(candidate.address, account));
+  const role = partner?.id ?? 'customer';
   const purchases = state.purchases.filter((purchase) => partner
     ? addressEquals(purchase.partner, partner.address)
-    : addressEquals(purchase.customer, config.customer));
+    : addressEquals(purchase.customer, account));
 
   function updatePending(value) {
     pendingRef.current = value;
@@ -235,6 +265,20 @@ function Dashboard({ ledger, initialState }) {
           if (!active) return;
           if (receipt || rejected) {
             if (receipt && receipt.blockNumber > block.current) block.current = receipt.blockNumber;
+            if (receipt?.status === 'success' && transaction.next) {
+              const { customer, price, success } = transaction.next;
+              try {
+                const next = await ledger.prepareWrite(mode, 'createPurchase', [customer, BigInt(price)], success, block.current, true);
+                if (active) updatePending(next);
+              } catch (error) {
+                if (!active) return;
+                if (error instanceof LedgerUnavailable || error.message.includes('ledger is paused')) throw error;
+                ledger.savePending(null);
+                updatePending(null);
+                setNotice({ style: 'error', message: `Customer funded, but the purchase could not be opened. Retry opening it: ${error.shortMessage ?? error.message}` });
+              }
+              return;
+            }
             ledger.savePending(null);
             updatePending(null);
             const success = receipt?.status === 'success';
@@ -274,13 +318,8 @@ function Dashboard({ ledger, initialState }) {
     setBusy(true);
     setNotice({ style: 'working', message: 'Confirming on the local ledger…' });
     try {
-      if (ledger.isBesu) {
-        updatePending(await ledger.prepareWrite(mode, account, functionName, args, success, block.current));
-        setNotice(null);
-      } else {
-        await ledger.writeHardhat(account, functionName, args);
-        setNotice({ style: 'success', message: success });
-      }
+      updatePending(await ledger.prepareWrite(mode, functionName, args, success, block.current));
+      setNotice(null);
     } catch (error) {
       setNotice({ style: 'error', message: error.shortMessage ?? error.message });
     } finally {
@@ -300,7 +339,7 @@ function Dashboard({ ledger, initialState }) {
       <Brand />
       <div className="topbar-controls">
         {ledger.isBesu && <label className="role-field">RPC node
-          <select value={mode} disabled={busy} onChange={(event) => {
+          <select value={mode} disabled={busy || Boolean(pending)} onChange={(event) => {
             setConnection({ connecting: true });
             setMode(event.target.value);
           }}>
@@ -308,10 +347,9 @@ function Dashboard({ ledger, initialState }) {
             {Object.entries(rpcNodes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>}
-        <label className="role-field">Demo role<select value={role} disabled={busy} onChange={(event) => { setRole(event.target.value); setNotice(null); }}>
-          <option value="customer">Customer</option>
-          {state.partners.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></label>
+        <span className="role-field">{session.username} · {partner?.name ?? 'Customer'}</span>
+        <button className="account-button" onClick={() => downloadBackup(session.record)}>Save backup</button>
+        <button className="account-button" disabled={busy} onClick={onLogout}>Sign out</button>
       </div>
     </div></div>
     <main className="workspace">
@@ -322,6 +360,17 @@ function Dashboard({ ledger, initialState }) {
           <span aria-hidden="true" />{networkLabel}
         </span>
       </header>
+      {!partner && <section className="panel identity-panel">
+        <div><h2>Your customer ID</h2><p className="field-note">Share this ID with a partner when making a purchase.</p><code>{account}</code></div>
+        <div className="identity-actions">
+        <button className="primary" onClick={() => setShowQr(!showQr)} aria-expanded={showQr}>{showQr ? 'Hide QR code' : 'Show QR code'}</button>
+        <button className="secondary" onClick={async () => {
+          try { await navigator.clipboard.writeText(account); setCopied(true); }
+          catch { setNotice({ style: 'error', message: 'Copy unavailable. Select your customer ID manually.' }); }
+        }}>{copied ? 'Copied' : 'Copy ID'}</button>
+        </div>
+        {showQr && <CustomerQr address={account} />}
+      </section>}
       {notice && <div className={`notice ${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
         {notice.message}{!busy && <button className="text-button" onClick={() => setNotice(null)}>Dismiss</button>}
       </div>}
@@ -332,7 +381,7 @@ function Dashboard({ ledger, initialState }) {
       <div className="workspace-grid">
         <div className="column">
           {partner ? <Purchases key={`purchases:${role}`} state={state} items={purchases} partner={partner} busy={actionsDisabled}
-            onCreate={(cents) => transact('createPurchase', [config.customer, cents], 'Purchase opened for the customer.')}
+            onCreate={(customer, cents) => transact('createPurchase', [customer, cents], 'Purchase opened for the customer.')}
             onComplete={(id) => transact('completePurchase', [id], 'Purchase completed. Rewards balance updated.')} />
             : <Exchange state={state} busy={actionsDisabled} onExchange={(from, to, input, output) =>
               transact('exchange', [from.address, to.address, input, output], `Exchange confirmed. You received ${output.toString()} ${to.name} points.`)} />}
@@ -354,6 +403,12 @@ function Brand() {
 }
 
 function App() {
+  const [session, setSession] = useState(null);
+  const logout = () => { setSession(null); window.history.replaceState({}, '', '/login'); };
+  return session ? <ConnectedApp key={session.account.address} session={session} onLogout={logout} /> : <Auth onLogin={setSession} />;
+}
+
+function ConnectedApp({ session, onLogout }) {
   const [ready, setReady] = useState(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -362,7 +417,7 @@ function App() {
     let active = true;
     async function start() {
       try {
-        const ledger = await connectLedger();
+        const ledger = await connectLedger(session.account);
         const initialState = await ledger.readState();
         if (active) setReady({ ledger, initialState });
       } catch (failure) {
@@ -371,12 +426,14 @@ function App() {
     }
     start();
     return () => { active = false; };
-  }, [retry]);
+  }, [retry, session]);
 
-  if (ready) return <Dashboard {...ready} />;
+  if (ready) return <Dashboard {...ready} session={session} onLogout={onLogout} />;
   return <main className="launch"><Brand /><section className="panel" aria-live="polite">
     <h1>{error ? 'Ledger unavailable' : 'Connecting to the ledger'}</h1>
     {error && <><p className="section-note">{error}</p><button className="primary" onClick={() => { setError(''); setRetry(retry + 1); }}>Try again</button></>}
+    <button className="text-button" onClick={() => downloadBackup(session.record)}>Save account backup</button>
+    <button className="text-button" onClick={onLogout}>Sign out</button>
   </section></main>;
 }
 
