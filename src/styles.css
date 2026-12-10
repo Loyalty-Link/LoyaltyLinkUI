@@ -22,6 +22,7 @@ h1, h2, h3, p { margin: 0; }
 
 .topbar { background: #14251e; color: #fffefa; }
 .topbar-inner { max-width: 1200px; min-height: 76px; margin: auto; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.topbar-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 18px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 1.24rem; font-weight: 720; letter-spacing: -.025em; }
 .brand-mark { width: 35px; height: 35px; border-radius: 10px; background: var(--lime); display: grid; place-content: center; position: relative; flex: none; }
 .brand-mark i { width: 15px; height: 9px; border: 2px solid #244036; border-radius: 5px; transform: rotate(-37deg); position: absolute; }
@@ -36,6 +37,8 @@ h1 { font-size: clamp(2.15rem, 5vw, 3.25rem); font-weight: 690; line-height: 1.0
 .workspace-header p { color: var(--muted); line-height: 1.55; margin-top: 10px; }
 .network-status { font-size: .76rem; font-weight: 650; color: #365845; border: 1px solid #d2e1c9; border-radius: 100px; padding: 7px 10px; white-space: nowrap; }
 .network-status span { width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; display: inline-block; background: #5b8850; }
+.network-status.degraded { color: #783126; border-color: #e7c7b5; }
+.network-status.degraded span { background: #b15f37; }
 h2 { font-size: 1.19rem; font-weight: 700; letter-spacing: -.028em; }
 h3 { font-size: .95rem; font-weight: 680; }
 
@@ -101,6 +104,7 @@ input, select { width: 100%; padding: 9px 10px; background: #fcfcf7; border: 1px
 .empty span { color: var(--muted); line-height: 1.5; font-size: .8rem; }
 .notice { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; background: #e5efdf; color: #244536; border-radius: 8px; border: 1px solid #d4e5cf; font-size: .83rem; line-height: 1.45; overflow-wrap: anywhere; }
 .notice .text-button { flex: none; }
+.notice code { min-width: 0; overflow-wrap: anywhere; }
 .notice.error { background: #fbeae2; color: #783126; border-color: #f1d6c8; }
 footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); margin-top: 20px; padding: 12px 0 18px; font-size: .74rem; color: var(--muted); }
 .launch { max-width: 480px; margin: max(45px, 12vh) auto; padding: 0 18px; }

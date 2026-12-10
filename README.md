@@ -9,7 +9,7 @@ Clone the UI and chain repositories into sibling directories:
 ```text
 Project/
 ├── LoyaltyLinkUI/      # this UI repository
-└── LoyaltyLinkChain/   # Solidity, Hardhat and contract tests
+└── LoyaltyLinkChain/   # Solidity, Besu configuration and contract tests
 ```
 
 Start Docker Desktop (or Docker Engine with Compose). Node.js and npm run inside Docker during the build. Open a terminal in `LoyaltyLinkUI` and run:
@@ -18,9 +18,9 @@ Start Docker Desktop (or Docker Engine with Compose). Node.js and npm run inside
 docker compose up --build --wait
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The `chain` container starts Hardhat, deploys the contract and writes the app configuration. The `web` container serves the interface and proxies requests to the development chain. The web port binds to the local computer. Each installation has its own test balances and history.
+Open [http://localhost:3000](http://localhost:3000). Four Besu validators (`cafe`, `cinema`, `gym`, `operator`) maintain one QBFT chain. The `web` container serves the app and proxies requests to the selected validator. Two one-shot jobs, `init` and `deploy`, prepare the network and deploy the contract. Their **Exited (0)** status means they completed successfully.
 
-Run `docker compose down` when done. Stopping and restarting the chain recreates the demo ledger. Change the web port with `LOYALTY_WEB_PORT` if port 3000 is taken.
+Run `docker compose down` when done. Docker volumes preserve the contract, balances and history across restarts. The first Besu start begins with an empty points ledger. Set `LOYALTY_WEB_PORT` if port 3000 is taken by an existing installation. If the Docker subnet overlaps another network, set `LOYALTY_BESU_SUBNET` to an unused three-octet prefix (for example `172.30.46`) before starting.
 
 ## Demonstration
 
@@ -41,4 +41,4 @@ npm run dev:chain
 
 In the UI repository, run `npm run dev` and open the URL printed by Vite. Run `npm test` in the chain repository to verify the contract. Its `docs/spec.md` defines the contract interface, business rules and runtime configuration.
 
-The demo simulates purchases, payments and reconciliation. The local Hardhat node exposes unlocked test accounts via the UI's local RPC endpoint.
+The demo simulates purchases, payments and reconciliation. Only the single-node Hardhat development setup uses unlocked accounts through the local RPC endpoint.

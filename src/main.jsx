@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { addressEquals, connectLedger, euros, priceInCents, routeKey, wholePoints } from './ledger.js';
+import { LedgerUnavailable, rpcNodes } from './network.js';
 import './styles.css';
 
 const labels = {
@@ -202,9 +203,13 @@ function Dashboard({ ledger, initialState }) {
   const { config } = ledger;
   const [state, setState] = useState(initialState);
   const [role, setRole] = useState('customer');
+  const [mode, setMode] = useState('auto');
+  const [connection, setConnection] = useState({ node: initialState.node, stalled: initialState.stalled });
+  const [pending, setPending] = useState(() => ledger.loadPending());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
-  const [refreshError, setRefreshError] = useState('');
+  const pendingRef = useRef(pending);
+  const block = useRef(initialState.blockNumber);
   const working = useRef(false);
   const partner = state.partners.find((candidate) => candidate.id === role);
   const account = partner?.address ?? config.customer;
@@ -212,44 +217,69 @@ function Dashboard({ ledger, initialState }) {
     ? addressEquals(purchase.partner, partner.address)
     : addressEquals(purchase.customer, config.customer));
 
-  function update(fresh) {
-    setState((previous) => fresh.blockNumber >= previous.blockNumber ? fresh : previous);
+  function updatePending(value) {
+    pendingRef.current = value;
+    setPending(value);
   }
 
   useEffect(() => {
     let active = true;
     let refreshing = false;
-    const timer = window.setInterval(async () => {
+    async function refresh() {
       if (working.current || refreshing) return;
       refreshing = true;
       try {
-        const fresh = await ledger.readState();
-        if (active) {
-          update(fresh);
-          setRefreshError('');
+        const transaction = pendingRef.current;
+        if (transaction) {
+          const { receipt, rejected, detail } = await ledger.advancePending(mode, transaction, block.current);
+          if (!active) return;
+          if (receipt || rejected) {
+            if (receipt && receipt.blockNumber > block.current) block.current = receipt.blockNumber;
+            ledger.savePending(null);
+            updatePending(null);
+            const success = receipt?.status === 'success';
+            setNotice({
+              style: success ? 'success' : 'error',
+              message: success ? transaction.success : rejected ?? 'The transaction reverted.',
+            });
+          } else if (detail) {
+            setNotice({ style: 'working', message: detail });
+          }
         }
-      } catch {
-        if (active) setRefreshError('Unable to refresh the local ledger.');
+        const fresh = await ledger.readState(mode, block.current);
+        if (active) {
+          if (fresh.blockNumber >= block.current) {
+            block.current = fresh.blockNumber;
+            setState(fresh);
+          }
+          setConnection({ node: fresh.node, stalled: fresh.stalled });
+        }
+      } catch (error) {
+        if (active) setConnection({
+          node: error instanceof LedgerUnavailable ? error.node : null,
+          error: error.shortMessage ?? error.message,
+        });
       } finally {
         refreshing = false;
       }
-    }, 3500);
+    }
+    refresh();
+    const timer = window.setInterval(refresh, 2000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [ledger]);
+  }, [ledger, mode, pending, busy]);
 
   async function transact(functionName, args, success) {
-    if (working.current) return;
+    if (working.current || pendingRef.current || connection.error || connection.stalled || connection.connecting) return;
     working.current = true;
     setBusy(true);
     setNotice({ style: 'working', message: 'Confirming on the local ledger…' });
     try {
-      await ledger.write(account, functionName, args);
-      setNotice({ style: 'success', message: success });
-      try {
-        update(await ledger.readState());
-        setRefreshError('');
-      } catch {
-        setRefreshError('Transaction confirmed. The ledger view will refresh when it reconnects.');
+      if (ledger.isBesu) {
+        updatePending(await ledger.prepareWrite(mode, account, functionName, args, success, block.current));
+        setNotice(null);
+      } else {
+        await ledger.writeHardhat(account, functionName, args);
+        setNotice({ style: 'success', message: success });
       }
     } catch (error) {
       setNotice({ style: 'error', message: error.shortMessage ?? error.message });
@@ -259,37 +289,58 @@ function Dashboard({ ledger, initialState }) {
     }
   }
 
+  const actionsDisabled = busy || Boolean(pending || connection.error || connection.stalled || connection.connecting);
+  const nodeName = rpcNodes[connection.node];
+  const networkLabel = connection.connecting ? 'Connecting…'
+    : connection.error ? (nodeName ? `${nodeName} unavailable` : 'Ledger unavailable')
+      : connection.stalled ? `${nodeName} · waiting for blocks` : nodeName ?? 'Local Hardhat';
+
   return <>
     <div className="topbar"><div className="topbar-inner">
       <Brand />
-      <label className="role-field">Demo role<select value={role} disabled={busy} onChange={(event) => { setRole(event.target.value); setNotice(null); }}>
-        <option value="customer">Customer</option>
-        {state.partners.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
+      <div className="topbar-controls">
+        {ledger.isBesu && <label className="role-field">RPC node
+          <select value={mode} disabled={busy} onChange={(event) => {
+            setConnection({ connecting: true });
+            setMode(event.target.value);
+          }}>
+            <option value="auto">Auto</option>
+            {Object.entries(rpcNodes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>}
+        <label className="role-field">Demo role<select value={role} disabled={busy} onChange={(event) => { setRole(event.target.value); setNotice(null); }}>
+          <option value="customer">Customer</option>
+          {state.partners.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+      </div>
     </div></div>
     <main className="workspace">
       <header className="workspace-header">
         <div><h1>{partner ? `${partner.name} portal` : 'Rewards wallet'}</h1>
           <p>{partner ? 'Manage demo purchases and view your partner ledger.' : 'Earn, exchange and spend points across your local partners.'}</p></div>
-        <span className="network-status"><span aria-hidden="true" />Local network</span>
+        <span role="status" className={`network-status${connection.error || connection.stalled || connection.connecting ? ' degraded' : ''}`}>
+          <span aria-hidden="true" />{networkLabel}
+        </span>
       </header>
       {notice && <div className={`notice ${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
         {notice.message}{!busy && <button className="text-button" onClick={() => setNotice(null)}>Dismiss</button>}
       </div>}
-      {refreshError && <p className="notice error" role="status">{refreshError}</p>}
+      {connection.error && <p className="notice error" role="status">{connection.error} Showing the last loaded data.</p>}
+      {connection.stalled && <p className="notice" role="status">No recent blocks. Ledger history is readable. New actions resume when blocks return.</p>}
+      {pending && <p className="notice" role="status">Awaiting confirmation <code>{pending.hash}</code></p>}
       {!partner && <Balances partners={state.partners} />}
       <div className="workspace-grid">
         <div className="column">
-          {partner ? <Purchases key={`purchases:${role}`} state={state} items={purchases} partner={partner} busy={busy}
+          {partner ? <Purchases key={`purchases:${role}`} state={state} items={purchases} partner={partner} busy={actionsDisabled}
             onCreate={(cents) => transact('createPurchase', [config.customer, cents], 'Purchase opened for the customer.')}
             onComplete={(id) => transact('completePurchase', [id], 'Purchase completed. Rewards balance updated.')} />
-            : <Exchange state={state} busy={busy} onExchange={(from, to, input, output) =>
+            : <Exchange state={state} busy={actionsDisabled} onExchange={(from, to, input, output) =>
               transact('exchange', [from.address, to.address, input, output], `Exchange confirmed. You received ${output.toString()} ${to.name} points.`)} />}
           <Activity key={`activity:${role}`} state={state} partner={partner} account={account} />
         </div>
         <div className="column">
           {partner ? <Obligations state={state} partner={partner} />
-            : <Purchases state={state} items={purchases} busy={busy}
+            : <Purchases state={state} items={purchases} busy={actionsDisabled}
               onRedeem={(id, points) => transact('redeem', [id, points], 'Points applied to the purchase.')} />}
         </div>
       </div>

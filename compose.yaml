@@ -1,25 +1,128 @@
+name: loyaltylink
+
+x-validator: &validator
+  image: hyperledger/besu:26.11.1
+  command: ["--config-file=/etc/besu/config.toml"]
+  environment:
+    JAVA_OPTS: "-Xms128m -Xmx384m -XX:ActiveProcessorCount=2"
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+x-besu-config: &besu-config ../LoyaltyLinkChain/network/besu/config.toml:/etc/besu/config.toml:ro
+x-besu-network: &besu-network besu-network:/network:ro
+
 services:
-  chain:
+  init:
     build:
       context: ../LoyaltyLinkChain
+    image: loyaltylink-bootstrap:local
+    command: ["node", "scripts/init-besu.mjs"]
+    environment:
+      LOYALTY_BESU_SUBNET: ${LOYALTY_BESU_SUBNET:-172.30.45}
     volumes:
-      - runtime:/runtime
-    healthcheck:
-      test: ["CMD", "node", "scripts/check-chain.mjs"]
-      interval: 2s
-      timeout: 3s
-      retries: 20
-      start_period: 5s
+      - besu-bootstrap:/bootstrap
+      - besu-network:/network
+      - cafe-key:/keys/cafe
+      - cinema-key:/keys/cinema
+      - gym-key:/keys/gym
+      - operator-key:/keys/operator
+    networks: [ledger]
+
+  cafe:
+    <<: *validator
+    networks:
+      ledger:
+        ipv4_address: ${LOYALTY_BESU_SUBNET:-172.30.45}.11
+    volumes:
+      - *besu-config
+      - *besu-network
+      - cafe-key:/validator:ro
+      - cafe-data:/var/lib/besu
+
+  cinema:
+    <<: *validator
+    networks:
+      ledger:
+        ipv4_address: ${LOYALTY_BESU_SUBNET:-172.30.45}.12
+    volumes:
+      - *besu-config
+      - *besu-network
+      - cinema-key:/validator:ro
+      - cinema-data:/var/lib/besu
+
+  gym:
+    <<: *validator
+    networks:
+      ledger:
+        ipv4_address: ${LOYALTY_BESU_SUBNET:-172.30.45}.13
+    volumes:
+      - *besu-config
+      - *besu-network
+      - gym-key:/validator:ro
+      - gym-data:/var/lib/besu
+
+  operator:
+    <<: *validator
+    networks:
+      ledger:
+        ipv4_address: ${LOYALTY_BESU_SUBNET:-172.30.45}.14
+    volumes:
+      - *besu-config
+      - *besu-network
+      - operator-key:/validator:ro
+      - operator-data:/var/lib/besu
+
+  deploy:
+    image: loyaltylink-bootstrap:local
+    pull_policy: never
+    command: ["node", "scripts/deploy-besu.mjs"]
+    depends_on:
+      cafe:
+        condition: service_started
+      cinema:
+        condition: service_started
+      gym:
+        condition: service_started
+      operator:
+        condition: service_started
+    volumes:
+      - besu-bootstrap:/bootstrap
+      - besu-runtime:/runtime
+    networks: [ledger]
+
   web:
     build:
       context: .
     depends_on:
-      chain:
-        condition: service_healthy
+      deploy:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${LOYALTY_WEB_PORT:-3000}:80"
     volumes:
-      - runtime:/runtime:ro
+      - besu-runtime:/runtime:ro
+    networks: [ledger]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/config/loyalty.json"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+networks:
+  ledger:
+    ipam:
+      config:
+        - subnet: ${LOYALTY_BESU_SUBNET:-172.30.45}.0/24
 
 volumes:
-  runtime:
+  besu-bootstrap:
+  besu-network:
+  besu-runtime:
+  cafe-key:
+  cinema-key:
+  gym-key:
+  operator-key:
+  cafe-data:
+  cinema-data:
+  gym-data:
+  operator-data:
