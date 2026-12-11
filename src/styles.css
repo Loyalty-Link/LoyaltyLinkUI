@@ -17,7 +17,6 @@ body { margin: 0; min-width: 290px; min-height: 100vh; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #67904b; outline-offset: 3px; }
 h1, h2, h3, p { margin: 0; }
 
 .topbar { background: #14251e; color: #fffefa; }
@@ -29,7 +28,98 @@ h1, h2, h3, p { margin: 0; }
 .brand-mark i:first-child { left: 7px; top: 16px; }
 .brand-mark i:last-child { left: 13px; top: 11px; }
 .role-field { display: flex; align-items: center; gap: 9px; font-size: .79rem; color: #d7e3d6; white-space: nowrap; }
-.role-field select { background: #263a30; border-color: #476253; color: #fffefa; width: auto; min-width: 116px; padding: 8px; }
+.role-field select { background-color: #263a30; border-color: #476253; color: #fffefa; width: auto; min-width: 116px; padding: 8px; }
+input, select { width: 100%; padding: 9px 10px; background-color: #fcfcf7; border: 1px solid #d9e2d4; color: #172528; border-radius: 8px; min-height: 40px; }
+
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23547a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+}
+
+.role-field select {
+  color-scheme: dark;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23d7e3d6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+}
+
+select:focus,
+select:focus-visible { outline: none; }
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) { appearance: base-select; }
+
+  select {
+    background-image: none;
+    padding-inline-end: 10px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .role-field select { background-image: none; padding-inline-end: 10px; }
+
+  select::picker-icon {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background-color: #547a63;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .15s ease;
+  }
+  .role-field select::picker-icon { background-color: #d7e3d6; }
+
+  select:open::picker-icon { rotate: 180deg; }
+
+  select::picker(select) {
+    font: inherit;
+    color: #172528;
+    background: #fcfcf7;
+    border: 1px solid #d9e2d4;
+    border-radius: 10px;
+    padding: 4px;
+    margin-block-start: 4px;
+    box-shadow: 0 8px 24px rgba(20, 37, 30, .14);
+  }
+
+  select option {
+    font: inherit;
+    font-size: .83rem;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: inherit;
+  }
+  select option::checkmark { display: none; }
+  select option:checked { font-weight: 690; }
+
+  select option:hover,
+  select option:focus-visible,
+  select option:checked {
+    background: var(--forest);
+    color: #f3faeb;
+  }
+
+  .role-field select::picker(select) {
+    color: #fffefa;
+    background: #263a30;
+    border-color: #476253;
+  }
+
+  .role-field select option:hover,
+  .role-field select option:focus-visible,
+  .role-field select option:checked {
+    background: #f5f6f1;
+    color: #14251e;
+  }
+}
 
 .workspace { max-width: 1200px; margin: 0 auto; padding: 42px 32px 0; }
 .workspace-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
@@ -67,7 +157,6 @@ h3 { font-size: .95rem; font-weight: 680; }
 label { display: block; font-size: .78rem; font-weight: 650; color: #43564d; min-width: 0; }
 label input, label select { margin-top: 6px; }
 .role-field select { margin-top: 0; }
-input, select { width: 100%; padding: 9px 10px; background: #fcfcf7; border: 1px solid #d9e2d4; color: #172528; border-radius: 8px; min-height: 40px; }
 .exchange-preview { display: grid; grid-template-columns: 1fr 1.1fr auto; gap: 8px; padding: 11px 13px; background: #eff5e9; border-radius: 9px; }
 .exchange-preview div, .purchase-total div { display: grid; gap: 3px; }
 .exchange-preview span, .purchase-total span { color: var(--muted); font-size: .72rem; }
