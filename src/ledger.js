@@ -50,13 +50,22 @@ export async function connectLedger(account) {
     );
     const [partners, exchanges, logs] = await Promise.all([
       Promise.all(config.partners.map(async (partner) => {
-        const [balance, redemptionValue, [expiresAt, expiringPoints]] = await Promise.all([
+        const [balance, redemptionValue, [expiresAt, expiringPoints], validity] = await Promise.all([
           read('balanceOf', [address, partner.address]),
           read('redemptionCentsPerPoint', [partner.address]),
           config.abi.some((entry) => entry.type === 'function' && entry.name === 'nextExpiry')
-            ? read('nextExpiry', [address, partner.address]) : [0n, 0n],
+              ? read('nextExpiry', [address, partner.address]) : [0n, 0n],
+          read('pointValidity', [partner.address]),
         ]);
-        return { ...partner, balance, redemptionValue, expiresAt, expiringPoints };
+
+        return {
+          ...partner,
+          balance,
+          redemptionValue,
+          expiresAt,
+          expiringPoints,
+          validityDays: Number(validity / 86400n),
+        };
       })),
       Promise.all(routes.map(async ({ from, to }) => {
         const args = [from.address, to.address];
