@@ -228,6 +228,42 @@ function Obligations({ state, partner }) {
   </section>;
 }
 
+function PointValiditySettings({ partner, busy, onSave }) {
+  const [days, setDays] = useState(String(partner.validityDays));
+
+  return (
+      <section className="panel">
+        <h2>Loyalty settings</h2>
+
+        <p>Current validity: {partner.validityDays} days</p>
+
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          onSave(BigInt(days));
+        }}>
+          <label>
+            Point validity (days)
+            <input
+                type="number"
+                min="1"
+                max="3650"
+                step="1"
+                required
+                value={days}
+                onChange={(event) => setDays(event.target.value)}
+            />
+          </label>
+
+          <p>Applies to newly earned points only.</p>
+
+          <button className="primary" disabled={busy}>
+            Save settings
+          </button>
+        </form>
+      </section>
+  );
+}
+
 function Dashboard({ ledger, initialState, session, onLogout }) {
   const [state, setState] = useState(initialState);
   const [mode, setMode] = useState('auto');
@@ -378,6 +414,18 @@ function Dashboard({ ledger, initialState, session, onLogout }) {
       {connection.stalled && <p className="notice" role="status">No recent blocks. Ledger history is readable. New actions resume when blocks return.</p>}
       {pending && <p className="notice" role="status">Awaiting confirmation <code>{pending.hash}</code></p>}
       {!partner && <Balances partners={state.partners} />}
+      {partner && (
+          <PointValiditySettings
+              key={partner.id}
+              partner={partner}
+              busy={actionsDisabled}
+              onSave={(days) => transact(
+                  'setPointValidity',
+                  [days],
+                  'Point validity updated.'
+              )}
+          />
+      )}
       <div className="workspace-grid">
         <div className="column">
           {partner ? <Purchases key={`purchases:${role}`} state={state} items={purchases} partner={partner} busy={actionsDisabled}
