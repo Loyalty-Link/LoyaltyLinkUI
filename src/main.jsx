@@ -231,37 +231,28 @@ function Obligations({ state, partner }) {
 function PointValiditySettings({ partner, busy, onSave }) {
   const [days, setDays] = useState(String(partner.validityDays));
 
-  return (
-      <section className="panel">
-        <h2>Loyalty settings</h2>
-
-        <p>Current validity: {partner.validityDays} days</p>
-
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          onSave(BigInt(days));
-        }}>
-          <label>
-            Point validity (days)
-            <input
-                type="number"
-                min="1"
-                max="3650"
-                step="1"
-                required
-                value={days}
-                onChange={(event) => setDays(event.target.value)}
-            />
-          </label>
-
-          <p>Applies to newly earned points only.</p>
-
-          <button className="primary" disabled={busy}>
-            Save settings
-          </button>
-        </form>
-      </section>
-  );
+  return <section className="panel loyalty-settings">
+    <PanelHeading title="Loyalty settings" />
+    <p className="section-note">Current validity: <strong>{partner.validityDays} days</strong></p>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      onSave(BigInt(days));
+    }}>
+      <label>Point validity (days)
+        <input
+          type="number"
+          min="1"
+          max="3650"
+          step="1"
+          required
+          value={days}
+          onChange={(event) => setDays(event.target.value)}
+        />
+      </label>
+      <p className="field-note">Applies to newly earned points only.</p>
+      <button className="primary" disabled={busy}>Save settings</button>
+    </form>
+  </section>;
 }
 
 function Dashboard({ ledger, initialState, session, onLogout }) {
@@ -414,18 +405,6 @@ function Dashboard({ ledger, initialState, session, onLogout }) {
       {connection.stalled && <p className="notice" role="status">No recent blocks. Ledger history is readable. New actions resume when blocks return.</p>}
       {pending && <p className="notice" role="status">Awaiting confirmation <code>{pending.hash}</code></p>}
       {!partner && <Balances partners={state.partners} />}
-      {partner && (
-          <PointValiditySettings
-              key={partner.id}
-              partner={partner}
-              busy={actionsDisabled}
-              onSave={(days) => transact(
-                  'setPointValidity',
-                  [days],
-                  'Point validity updated.'
-              )}
-          />
-      )}
       <div className="workspace-grid">
         <div className="column">
           {partner ? <Purchases key={`purchases:${role}`} state={state} items={purchases} partner={partner} busy={actionsDisabled}
@@ -436,8 +415,15 @@ function Dashboard({ ledger, initialState, session, onLogout }) {
           <Activity key={`activity:${role}`} state={state} partner={partner} account={account} />
         </div>
         <div className="column">
-          {partner ? <Obligations state={state} partner={partner} />
-            : <Purchases state={state} items={purchases} busy={actionsDisabled}
+          {partner ? <>
+            <Obligations state={state} partner={partner} />
+            <PointValiditySettings
+              key={partner.id}
+              partner={partner}
+              busy={actionsDisabled}
+              onSave={(days) => transact('setPointValidity', [days], 'Point validity updated.')}
+            />
+          </> : <Purchases state={state} items={purchases} busy={actionsDisabled}
               onRedeem={(id, points) => transact('redeem', [id, points], 'Points applied to the purchase.')} />}
         </div>
       </div>

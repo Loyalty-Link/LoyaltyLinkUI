@@ -183,6 +183,10 @@ label input, label select { margin-top: 6px; }
 .purchase-card > .primary { justify-self: start; }
 .reconciliation { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 9px; }
 .reconciliation strong { font-size: 1.4rem; }
+.loyalty-settings { display: grid; gap: 12px; }
+.loyalty-settings .section-note { margin: 0; }
+.loyalty-settings form { display: grid; gap: 12px; }
+.loyalty-settings .primary { justify-self: start; }
 .activity-list { display: grid; margin: 6px 0 0; padding: 0; list-style: none; }
 .activity-list li { padding: 9px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .82rem; border-top: 1px solid var(--line); }
 .activity-list li:first-child { border-top: none; }
