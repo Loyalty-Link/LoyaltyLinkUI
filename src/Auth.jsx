@@ -70,6 +70,6 @@ export default function Auth({ onLogin }) {
         {page !== '/import' && <button className="text-button" disabled={busy} onClick={() => navigate('/import')}>Partner sign-in setup</button>}
       </nav>
     </section>
-    <p className="section-note local-account-note">No central account database. Your username and encrypted credentials are stored in this browser. Your rewards remain on the shared ledger.</p>
+    {page !== '/login' && <p className="section-note local-account-note">No central account database. Your username and encrypted credentials are stored in this browser. Your rewards remain on the shared ledger.</p>}
   </main>;
 }
