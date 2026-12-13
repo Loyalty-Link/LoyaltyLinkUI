@@ -19,7 +19,13 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 h1, h2, h3, p { margin: 0; }
 
-.topbar { background: #14251e; color: #fffefa; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #14251e;
+  color: #fffefa;
+}
 .topbar-inner { max-width: 1200px; min-height: 76px; margin: auto; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .topbar-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 18px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 1.24rem; font-weight: 720; letter-spacing: -.025em; }
