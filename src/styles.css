@@ -231,26 +231,90 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 .qr-error { color: #783126; }
 
 @media (max-width: 720px) {
-  .topbar-inner, .workspace { padding-left: 17px; padding-right: 17px; }
-  .workspace { padding-top: 25px; }
-  .workspace-grid { grid-template-columns: 1fr; }
+  body { min-width: 0; }
+  .topbar-inner, .workspace { padding-inline: 16px; }
+  .topbar-inner {
+    display: grid;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .topbar-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: end;
+    gap: 6px 8px;
+  }
+  .topbar-controls > span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .topbar-controls > label { display: grid; gap: 4px; }
+  .topbar-controls .role-field select {
+    width: 100%;
+    max-width: 156px;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 8px;
+    background-image: none;
+  }
+  .account-button { min-height: 42px; padding: 6px 9px; }
+
+  .workspace { padding-top: 22px; }
+  .workspace-header { flex-direction: column; gap: 9px; margin-bottom: 16px; }
+  .workspace-header h1 { font-size: clamp(1.85rem, 6vw, 2.45rem); }
+  .workspace-header p { font-size: .88rem; margin-top: 6px; }
+  .network-status { padding: 5px 8px; }
+  .panel { padding: 15px; }
+  .workspace-grid { grid-template-columns: 1fr; gap: 12px; }
   .column { display: contents; }
   .activity-panel { order: 1; }
-  .balance-card { padding: 11px 9px; }
-  .balances { gap: 6px; }
-  .balance-card .balance-label { flex-direction: column; align-items: start; gap: 5px; }
-  .balance-card .partner-mark { width: 43px; flex-basis: auto; }
-  .balance-card .balance-label div span { display: none; }
-  .workspace-header { flex-direction: column; }
-  .topbar-inner { flex-wrap: wrap; }
-  .topbar-controls { justify-content: flex-start; }
-  .identity-panel { flex-wrap: wrap; }
+
+  .balances {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(81%, 17.5rem);
+    gap: 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .balance-card { scroll-snap-align: start; padding: 14px; }
+  .balance-total { font-size: clamp(1.75rem, 7vw, 2.15rem); }
+
+  .identity-panel { gap: 10px; margin-bottom: 16px; }
+  .identity-panel code { font-size: .78rem; }
+  .customer-qr svg { max-width: min(100%, 12rem); }
+  input, select { font-size: 1rem; min-height: 42px; }
+  select { appearance: auto; background-image: none; padding-inline-end: 8px; }
+  select:focus-visible { outline: 2px solid #547a63; outline-offset: 2px; }
+  .topbar-controls select:focus-visible { outline-color: var(--lime); }
+  .primary, .secondary { min-height: 42px; padding: 7px 10px; }
+  .primary.full { justify-self: start; gap: 14px; }
+  .text-button { min-height: 40px; }
+  .exchange-preview { padding: 9px; }
+  .route-fields { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); gap: 5px; }
+  .route-arrow { line-height: 42px; }
+  .purchase-card { padding: 11px; }
+  .purchase-total strong { font-size: .95rem; }
+  .reconciliation strong { font-size: 1.2rem; }
+  .loyalty-settings input { display: block; max-width: 9rem; }
+  .qr-scanner { padding: 10px; }
+  .qr-scanner video { max-height: 220px; }
+  input[type='file'] { max-width: 100%; }
+  .launch { margin-block: 24px; padding-inline: 16px; }
+  .launch h1 { font-size: 1.75rem; }
+  .auth-launch .panel { padding: 16px; }
+  .auth-links { gap: 0 8px; margin-top: 12px; padding-top: 6px; }
 }
 
 @media (max-width: 370px) {
-  .topbar-inner { gap: 8px; }
-  .brand { font-size: 1rem; gap: 7px; }
-  .role-field { display: block; }
-  .role-field select { display: block; min-width: 100px; margin-top: 2px; }
-  .panel { padding: 14px; }
+  .topbar-inner, .workspace, .launch { padding-inline: 12px; }
+  .panel { padding: 12px; }
+  .purchase-card { padding: 9px; }
 }
